@@ -1,0 +1,913 @@
+﻿Chapter 18
+
+SMRK Probe Verifier
+Proof-of-Search and On-Chain Verification Layer
+
+Karel Cápek
+
+Abstract
+This document specifies the verification and audit layer for executions
+of the SMRK Probe as defined in SMRK Probe v1.0. It formalizes how
+spectral probe executions are validated, partially audited, ordered, and
+finalized into an immutable ledger of verified probe records.
+The verifier does not evaluate mathematical truth claims, nor does it
+interpret spectral results. Its role is strictly instrumental: to determine
+whether a reported probe execution is internally coherent, consistent
+with a network-defined challenge, and compatible with the observable
+traces produced by the SMRK Probe. Verification is based on Proof-of-
+Search, combining trace commitments, selective checkpoint disclosure,
+and deterministic consistency checks.
+The framework is designed to be deployment-ready on the Internet
+Computer (ICP). It specifies canister-level interfaces, bounded payload
+semantics, and cycle-efficient verification procedures suitable for on-chain
+execution. The resulting ledger records verified probe executions as
+ordered, attributable, and auditable events.
+
+Within the Quansistor Field Computing (QFC) stack, the SMRK Probe Verifier constitutes the
+validation and finalization layer bridging spectral measurement and decentralized record-keeping.
+It provides the minimal blockchain kernel required to transform exploratory operator-based
+computation into a persistent, verifiable, and collectively maintained arithmetic history.
+
+1 Motivation: From Measurement to Verification
+The SMRK Probe establishes a disciplined framework for measuring spectral properties of
+arithmetic operators. It defines how operator instances are assembled, executed under controlled
+truncation, and observed through well-specified measurement modes. However, measurement
+alone is insufficient once probe executions are produced by multiple, potentially untrusted
+participants or distributed systems.
+In the absence of verification, a spectral measurement remains an isolated artifact. There is
+no principled way to determine whether a reported probe execution was genuinely performed,
+whether its internal dynamics were coherent, or whether the observed outputs are consistent
+with the declared parameters. This limitation becomes critical when probe results are intended
+to be shared, compared, accumulated, or used as inputs to higher-level systems.
+The central motivation for the SMRK Probe Verifier is therefore to transform measurement into
+
+495
+
+
+
+verifiable process. Rather than validating mathematical truth claims or interpreting spectral
+outcomes, the verifier addresses a more fundamental question: whether a reported SMRK Probe
+execution is compatible with a coherent, constrained, and reproducible computational exploration.
+This shift mirrors a broader transition from result-based validation to process-based verification.
+In classical computational settings, verification often reduces to checking outputs against known
+criteria. For exploratory, operator-based computation, this approach fails. The value lies not
+only in the final event or numerical result, but in the structured path by which it was obtained.
+Verification in this context must therefore bind together three elements:
+
+• a publicly defined exploration constraint,
+• a concrete execution of the SMRK Probe respecting that constraint,
+• and observable traces demonstrating internal consistency of the execution.
+
+None of these elements is sufficient in isolation. Together, they form a unit of verifiable
+computational work.
+A further motivation arises from accumulation. Spectral exploration gains value when individual
+probe executions are not merely observed, but recorded, ordered, and preserved. Without a
+stable verification and ordering mechanism, results cannot be reliably attributed, compared
+across time, or revisited under new analytical perspectives.
+The SMRK Probe Verifier addresses this need by introducing a minimal validation and finalization
+layer. By enforcing Proof-of-Search semantics and recording verified probe executions in an
+immutable ledger, it enables spectral measurement to scale from isolated experiments to a
+collective, auditable process.
+In this sense, the verifier does not extend the SMRK Probe; it completes it. Measurement defines
+what is observed. Verification defines what is trusted.
+
+2 Relation to SMRK Probe (Normative Dependency)
+This document is normatively dependent on the specification of the SMRK Probe v1.0. All
+verification semantics, audit procedures, and ledger records defined herein refer exclusively to
+executions of the SMRK Probe as formally specified in that document.
+The SMRK Probe Verifier does not redefine, reinterpret, or extend the semantics of the probe.
+It assumes the probe specification as authoritative and treats probe executions as opaque
+computational processes whose internal correctness is assessed only through externally observable
+traces and declared parameters.
+A probe execution is considered admissible for verification if and only if it:
+
+• declares conformance to a specific version of the SMRK Probe specification,
+• exposes verifiable trace commitments derived from that execution,
+• and respects the exploration constraints defined for the corresponding verification epoch.
+
+Any modification to the SMRK Probe specification that alters operator assembly, measurement
+semantics, or trace generation is considered a breaking change with respect to this verifier. Such
+modifications require either a new probe version identifier or a corresponding update to the
+verification protocol.
+Conversely, the verifier imposes no additional requirements on the internal design of the SMRK
+Probe beyond those necessary for verifiability. The probe remains free to evolve independently,
+
+496
+
+
+
+provided that version identifiers and observable trace semantics remain explicit.
+This separation of concerns establishes a strict layering:
+
+• the SMRK Probe defines what is measured and how measurements are produced,
+• the SMRK Probe Verifier defines how executions are validated, ordered, and recorded.
+
+By formalizing this dependency, the QFC stack preserves clarity of roles. The probe is an
+instrument. The verifier is an auditor. Neither substitutes for the other, and neither asserts
+mathematical interpretation or proof.
+
+3 Proof-of-Search Semantics
+Proof-of-Search defines the verification semantics by which executions of the SMRK Probe are
+accepted, rejected, or finalized within the verification ledger. It specifies what it means for a
+probe execution to constitute valid and verifiable computational work.
+Unlike result-based verification, Proof-of-Search does not evaluate the significance or correctness
+of an observed arithmetic event in isolation. Instead, it verifies the coherence of the computational
+process that produced the event. Verification is therefore relational: it binds declared constraints,
+executed process, and observable traces into a single consistency check.
+
+3.1 Search as a Verifiable Object
+
+Within this framework, a search is treated as a first-class object. A search is defined by:
+• a publicly specified exploration constraint (challenge),
+• a concrete execution of the SMRK Probe respecting that constraint,
+• and a set of observable traces derived from that execution.
+
+A reported event, such as a prime discovery or boundary condition, is considered evidence of
+search only insofar as it is consistent with these three components. No single component is
+sufficient on its own.
+
+3.2 Constraints and Challenges
+
+Verification epochs define deterministic exploration challenges. A challenge specifies the admissible
+search space, parameter bounds, and validity window for probe executions. Challenges are public
+and unambiguous, ensuring that all participants verify against identical criteria.
+Proof-of-Search does not require optimality, completeness, or uniqueness of search. It requires only
+that the reported execution plausibly conforms to the declared challenge and probe specification.
+
+3.3 Trace Commitments
+
+To make searches verifiable without full replay, probe executions generate trace commitments. A
+trace commitment is a cryptographic digest representing a sequence of intermediate execution
+states and observations produced by the SMRK Probe.
+The verifier treats trace commitments as binding summaries of execution. Any attempt to
+fabricate or alter execution history after commitment is detectable through inconsistency during
+audit.
+
+497
+
+
+
+3.4 Partial Verification and Audit
+
+Verification proceeds through selective disclosure of trace elements. For each submission, the
+verifier derives a set of audit indices deterministically from the challenge seed and trace commit-
+ment. The submitter must reveal the corresponding checkpoints together with cryptographic
+proofs linking them to the committed trace root.
+Each revealed checkpoint is subjected to local consistency checks, including:
+
+• consistency with declared probe parameters,
+• internal spectral sanity conditions,
+• and compatibility with neighboring trace elements.
+
+Verification does not reconstruct the full search. It tests whether the disclosed fragments can
+coherently belong to a single valid execution.
+
+3.5 Acceptance Criteria
+
+A submission satisfies Proof-of-Search semantics if and only if:
+• the reported event satisfies the epoch challenge,
+• the trace commitment is well-formed,
+• all audited checkpoints verify successfully,
+• and no detected inconsistency violates probe or verifier constraints.
+
+Failure of any criterion results in rejection or invalidation of the submission.
+
+3.6 Scope of the Proof
+
+Proof-of-Search establishes neither mathematical truth nor theoretical significance of the observed
+event. It proves only that a constrained and internally coherent SMRK Probe execution took
+place.
+This limited scope is intentional. It ensures that verification remains objective, efficient, and
+independent of interpretation, while still imposing a real computational cost on dishonest or
+fabricated submissions.
+
+4 On-Chain Architecture (ICP)
+
+The SMRK Probe Verifier is designed for deployment on the Internet Computer (ICP) as a set of
+cooperating canisters implementing verification, audit, and ledger finalization for SMRK Probe
+executions. The architecture prioritizes determinism, bounded resource usage, and verifiable
+state transitions suitable for on-chain execution.
+The on-chain layer is not responsible for executing the SMRK Probe itself. Probe execution
+occurs off-chain. The role of the on-chain architecture is to validate declared executions through
+Proof-of-Search semantics and to record verified outcomes in an immutable ledger.
+
+4.1 Architectural Principles
+
+The on-chain design adheres to the following principles:
+
+498
+
+
+
+• Determinism: All verification logic, ordering rules, and state transitions are deterministic
+and reproducible.
+
+• Bounded Payloads: On-chain state stores only compact summaries, cryptographic digests,
+and minimal metadata.
+
+• Asymmetric Cost: Executing a probe may be expensive; verification must be inexpensive.
+• Separation of Concerns: Distinct responsibilities are isolated across canisters to reduce
+
+complexity and attack surface.
+
+4.2 Canister Roles
+
+A minimal deployment consists of the following logical canister roles. These may be combined
+for early prototypes or separated for scalability and governance.
+
+Challenge Canister Publishes deterministic epoch descriptors, including:
+• epoch identifier,
+• public seed,
+• exploration constraints,
+• verification parameters and timing.
+
+Epoch descriptors are immutable once published.
+
+Verifier Canister Accepts probe submissions and enforces Proof-of-Search verification. Its
+responsibilities include:
+
+• basic submission validation,
+• derivation of audit indices,
+• verification of disclosed checkpoints,
+• classification of submissions as valid or invalid.
+
+Finalization Canister Finalizes epochs by ordering verified submissions, computing a block
+root, and producing a finalized epoch record. Finalization rules are deterministic and public.
+
+Ledger Canister Records finalized epoch summaries and exposes query interfaces for audit,
+attribution, and historical inspection. Economic accounting, if present, may be implemented
+here or delegated to an external ledger.
+
+4.3 Submission Flow
+
+A typical on-chain interaction proceeds as follows:
+1. A new epoch descriptor is published.
+2. Participants execute the SMRK Probe off-chain under the declared constraints.
+3. Submissions are sent on-chain, consisting of:
+
+499
+
+
+
+• a reported probe event,
+• probe parameters and version identifier,
+• a trace commitment root,
+• a cryptographic signature.
+
+4. The verifier issues an audit request derived deterministically from the epoch seed and trace
+root.
+
+5. The participant responds with selective checkpoint disclosures.
+6. The verifier validates the audit and records the outcome.
+7. The finalizer closes the epoch and records the finalized block.
+
+4.4 State and Storage Semantics
+
+On-chain state is strictly bounded. The verifier and ledger store only:
+• epoch descriptors,
+• submission metadata,
+• trace commitment roots,
+• audit outcomes,
+• finalized block roots and summaries.
+
+Raw probe states and full traces are never stored on-chain. This constraint is essential for cycle
+efficiency and long-term sustainability.
+
+4.5 Determinism and Ordering
+
+All ordering decisions are derived from explicit, protocol-defined criteria. Where ties occur,
+deterministic tie-breaking based on cryptographic hashes is used. No wall-clock timing or
+non-deterministic input influences ordering or finalization.
+
+4.6 Upgrade and Versioning Considerations
+
+Probe executions declare a probe version identifier. Verification logic enforces compatibility
+between probe version and verifier rules. Protocol upgrades that alter verification semantics
+require explicit version increments and do not retroactively affect finalized epochs.
+This ensures long-term interpretability of the ledger and prevents ambiguity in historical verifica-
+tion.
+
+5 Epochs, Submissions, and Audits
+Verification within the SMRK Probe Verifier is organized into discrete epochs. An epoch defines a
+shared verification context in which all probe executions are evaluated against identical constraints
+and parameters. Epochs provide temporal coherence, comparability of submissions, and a natural
+boundary for audit and finalization.
+
+500
+
+
+
+5.1 Epoch Definition
+
+Each epoch is defined by a deterministic epoch descriptor published on-chain prior to submission.
+The descriptor specifies:
+
+• a unique epoch identifier,
+• a public seed used for audit derivation,
+• exploration constraints and admissible probe parameters,
+• verification parameters, including audit sampling policy,
+• submission and audit timing windows.
+
+Once published, an epoch descriptor is immutable.
+
+5.2 Submissions
+
+A submission represents a claimed execution of the SMRK Probe under the epoch constraints.
+Submissions are submitted on-chain and must include:
+
+• the epoch identifier,
+• a reported probe event satisfying the challenge,
+• a declared SMRK Probe version and execution parameters,
+• a trace commitment root,
+• a cryptographic signature binding the submission to an identity.
+
+Submissions that fail basic structural or syntactic checks are rejected immediately.
+
+5.3 Audit Requests
+
+For each accepted submission, the verifier derives a set of audit indices. Audit indices are
+computed deterministically from the epoch seed and the submitted trace commitment root. This
+derivation ensures unpredictability prior to submission and reproducibility during verification.
+The verifier issues an audit request specifying the required checkpoint indices. Audit requests
+are binding and must be answered within the epoch’s audit window.
+
+5.4 Audit Responses
+
+An audit response consists of selective disclosure of the requested checkpoints. For each checkpoint,
+the submitter must provide:
+
+• the checkpoint data produced by the SMRK Probe,
+• a cryptographic proof linking the checkpoint to the trace commitment root.
+
+Checkpoint data are subject to local consistency checks, including validation of declared probe
+parameters, internal spectral sanity conditions, and structural coherence with neighboring
+checkpoints.
+
+501
+
+
+
+5.5 Audit Outcomes
+
+If all audited checkpoints verify successfully, the submission is marked as valid. Failure of any
+audit condition results in invalidation of the submission.
+Audit outcomes are final for the epoch in which they occur. Invalidated submissions cannot be
+resubmitted for the same epoch.
+
+5.6 Asymmetric Verification Cost
+
+The audit mechanism enforces asymmetry between execution cost and verification cost. While
+executing a probe may require substantial computation, verification requires only evaluation of a
+bounded number of checkpoints and cryptographic proofs.
+This asymmetry makes fabrication or manipulation economically irrational while preserving
+on-chain efficiency.
+
+5.7 Failure Modes
+
+Submissions may fail verification due to:
+• non-conformance to epoch constraints,
+• invalid or inconsistent trace commitments,
+• failure to respond to an audit request,
+• detected inconsistency in disclosed checkpoints.
+
+All failure modes are recorded explicitly and contribute to the verifiable history of the ledger.
+
+6 Ledger and Finalization Semantics
+The ledger maintained by the SMRK Probe Verifier records verified executions of the SMRK
+Probe as ordered, immutable records. Ledger entries do not represent mathematical conclusions
+or theoretical claims; they represent finalized verification outcomes bound to a specific epoch
+and challenge context.
+Finalization transforms the set of verified submissions produced during an epoch into a single,
+stable ledger record. Once finalized, an epoch and its associated records are immutable.
+
+6.1 Verified Probe Records
+
+Each valid submission produces a verified probe record. A record contains:
+• the epoch identifier,
+• the submitter identity,
+• a compact description of the reported probe event,
+• the trace commitment root,
+• verification metadata and status.
+
+Verified probe records are treated as atomic units of ledger history.
+
+502
+
+
+
+6.2 Ordering Semantics
+
+Within an epoch, verified probe records are ordered deterministically. Ordering criteria are
+defined explicitly by the protocol and may incorporate:
+
+• challenge-specific priority rules,
+• structural or rarity-based metrics derived from probe events,
+• deterministic tie-breaking using cryptographic hashes.
+
+No external timing information or off-chain input influences ordering.
+
+6.3 Epoch Finalization
+
+At the close of an epoch, the finalization process:
+1. collects all verified probe records,
+2. applies deterministic ordering rules,
+3. computes a cryptographic root summarizing the ordered record set,
+4. produces a finalized epoch summary.
+
+Finalization is a single, irreversible state transition. Partial or provisional finalization is not
+permitted.
+
+6.4 Block Root and Immutability
+
+The block root is a cryptographic commitment to the ordered set of verified probe records for an
+epoch. It serves as a compact, tamper-evident representation of epoch history.
+Once a block root is published, neither the content nor the ordering of records can be altered
+without detection. This immutability applies independently of any economic or governance layer.
+
+6.5 Ledger Queries and Auditability
+
+The ledger exposes query interfaces enabling:
+• inspection of finalized epochs,
+• verification of individual probe records against block roots,
+• reconstruction of ordering and attribution.
+
+These queries support independent audit, external analysis, and long-term reproducibility.
+
+6.6 Relationship to Blockchain Semantics
+
+The ledger implements the minimal semantics required of a blockchain:
+• an append-only sequence of finalized states,
+• deterministic ordering of records,
+• cryptographic commitments ensuring immutability.
+
+503
+
+
+
+Consensus, incentives, and tokenization are orthogonal concerns. The verifier defines a blockchain
+kernel focused on verification and record integrity, not on economic mechanism design.
+
+7 Limitations and Non-Claims
+The SMRK Probe Verifier is intentionally limited in scope. These limitations are not deficiencies,
+but explicit boundaries that preserve clarity of role, verifiability, and long-term interpretability
+of the ledger.
+
+7.1 No Mathematical Claims
+
+The verifier does not establish mathematical truth, conjecture resolution, or theoretical significance
+of any recorded probe execution. In particular, it does not claim convergence, correctness, or
+relevance with respect to any specific arithmetic conjecture.
+Verified probe records attest only to the internal coherence and constraint compliance of reported
+SMRK Probe executions.
+
+7.2 No Interpretation of Spectral Results
+
+The verifier does not interpret spectral data, probe events, or derived metrics. All recorded
+quantities are treated as opaque descriptors supplied by the probe execution and validated solely
+for internal consistency.
+Any interpretation of spectral structure, arithmetic significance, or theoretical implication lies
+strictly outside the scope of this protocol.
+
+7.3 Finite Verification and Partial Audit
+
+Verification is based on partial audit and selective disclosure. While designed to make fabrication
+economically irrational, it does not constitute exhaustive reconstruction of probe execution.
+The protocol therefore guarantees plausibility and coherence, not absolute certainty about every
+internal execution step.
+
+7.4 Dependence on Declared Specifications
+
+Verification semantics depend normatively on the declared version of the SMRK Probe speci-
+fication and the protocol rules in effect for the corresponding epoch. Incorrect, ambiguous, or
+incompatible declarations invalidate submissions by definition.
+Historical records remain interpretable only with respect to the specifications and rules active at
+the time of finalization.
+
+7.5 No Guarantee of Uniqueness or Optimality
+
+The ledger does not guarantee that recorded probe executions are unique, optimal, or maximal
+with respect to any exploration objective. Multiple valid executions may coexist for the same
+epoch and challenge.
+Ordering and finalization establish consistency and attribution, not exclusivity.
+
+504
+
+
+
+7.6 No Economic or Governance Guarantees
+
+This document specifies verification and ledger semantics only. Economic incentives, token
+issuance, governance mechanisms, and participation policies are orthogonal concerns and may be
+defined independently or omitted entirely.
+The verifier remains functional as a purely scientific or audit-oriented ledger without any economic
+layer.
+
+8 Conclusion
+This document has specified the SMRK Probe Verifier as a verification and finalization layer
+for executions of the SMRK Probe. It defines how probe executions are validated through
+Proof-of-Search semantics, partially audited under bounded resource constraints, and recorded
+as immutable, ordered ledger entries.
+By separating measurement from verification, the verifier completes the role of the SMRK Probe
+without extending or reinterpreting its semantics. Probe executions remain instruments of
+spectral observation; the verifier establishes only whether such executions are internally coherent,
+constraint-compliant, and suitable for inclusion in a shared verification history.
+The on-chain architecture described herein is deployment-ready on the Internet Computer. It
+provides deterministic verification logic, bounded storage semantics, and minimal blockchain
+guarantees—ordering, immutability, and auditability—without entangling these guarantees with
+economic or governance assumptions.
+Together, the SMRK Probe and the SMRK Probe Verifier form a complete pipeline: from
+operator-based spectral measurement to verifiable, persistent record. This pipeline enables
+exploratory computation to scale from isolated experiments to a collective, auditable process,
+while preserving strict separation between instrumentation, verification, and interpretation.
+
+505
+
+
+
+Appendix A
+
+A.1 Appendix A: Reference Payloads and Pseudocode
+
+A.1.1 A.1 Epoch Descriptor (Challenge + Verification Policy)
+
+EpochDescriptor {
+epoch_id: u64,
+seed: bytes32, // public, deterministic
+challenge: {
+type: ChallengeType,
+N: BigIntText, // boundary / anchor (text-encoded bigint)
+window_bits: u32,
+constraints: {
+mod: u64,
+allowed_residues: [u64]
+
+}
+},
+verification: {
+checkpoint_spacing: u32,
+audit_samples: u32,
+residual_threshold: f64
+
+},
+timing: {
+start_time: u64,
+submit_deadline: u64,
+audit_deadline: u64,
+finalize_time: u64
+
+}
+}
+
+A.1.2 A.2 Submission Payload (Probe Event + Trace Commitment)
+
+Submission {
+epoch_id: u64,
+submitter_id: PrincipalOrPubKey,
+event: {
+kind: "PROBE_EVENT", // e.g. PRIME_FOUND, BOUNDARY_HIT, PATTERN
+payload: BigIntText, // or structured event data (bounded)
+
+},
+probe_params: {
+probe_version: "smrk-probe/1.0",
+N0: BigIntText,
+steps: u64,
+prime_cutoff: u32,
+truncation_N: u32
+
+},
+trace_commitment: {
+root: bytes32, // Merkle root of checkpoints
+
+506
+
+
+
+hash_alg: "sha256",
+checkpoint_spacing: u32
+
+},
+signature: bytes
+
+}
+
+A.1.3 A.3 Checkpoint Object (Selective Disclosure Unit)
+
+Checkpoint {
+step: u64,
+state_digest: bytes32, // hash of internal probe state
+spectral_summary: {
+trace_re: f64,
+trace_im: f64,
+energy: f64,
+residual: f64
+
+},
+event_digest: bytes32 // hash of events encountered so far
+
+}
+
+CheckpointResponse {
+i: u32, // index in audit request
+checkpoint: Checkpoint,
+merkle_proof: [bytes32] // sibling hashes to the root
+
+}
+
+A.1.4 A.4 Audit Request / Response
+
+AuditRequest {
+epoch_id: u64,
+submitter_id: PrincipalOrPubKey,
+audit_indices: [u32], // derived deterministically
+issued_at: u64,
+signature: bytes // signed by verifier identity
+
+}
+
+AuditResponse {
+epoch_id: u64,
+submitter_id: PrincipalOrPubKey,
+responses: [CheckpointResponse], // must cover all requested indices
+submitted_at: u64,
+signature: bytes
+
+}
+
+A.1.5 A.5 Deterministic Audit Index Derivation
+
+function derive_audit_indices(epoch_seed, trace_root, audit_samples, num_checkpoints):
+// Deterministic PRF-like expansion:
+// x0 = H(epoch_seed || trace_root)
+// xi+1 = H(xi)
+x = H(epoch_seed || trace_root)
+
+507
+
+
+
+indices = []
+for k in 0..audit_samples-1:
+x = H(x)
+idx = bytes_to_u32(x[0..4]) mod num_checkpoints
+indices.append(idx)
+return unique(indices) // if duplicates, keep hashing to fill
+
+A.1.6 A.6 Verifier Logic (High-Level Pseudocode)
+
+function submit_work(submission):
+assert epoch_is_active(submission.epoch_id)
+assert verify_signature(submission.submitter_id, submission.signature, submission.core_fields)
+
+// 1) Basic structural checks
+assert submission.probe_params.probe_version == "smrk-probe/1.0"
+assert acceptable_probe_params(submission.probe_params)
+assert submission.trace_commitment.checkpoint_spacing == epoch.verification.checkpoint_spacing
+
+// 2) Challenge/event checks (bounded)
+assert satisfies_challenge(submission.event, epoch.challenge)
+
+// 3) Issue audit
+num_checkpoints = floor(submission.probe_params.steps / epoch.verification.checkpoint_spacing) + 1
+audit_indices = derive_audit_indices(epoch.seed, submission.trace_commitment.root,
+epoch.verification.audit_samples, num_checkpoints)
+
+store_pending_audit(submission_id(submission), audit_indices)
+return Receipt{status: "PENDING_AUDIT"}
+
+function verify_audit_response(submission, audit_resp):
+assert verify_signature(submission.submitter_id, audit_resp.signature, audit_resp.core_fields)
+audit_indices = load_pending_audit(submission_id(submission))
+
+// 1) Each requested index must be answered
+assert covers_indices(audit_resp.responses, audit_indices)
+
+// 2) Check merkle proofs and local consistency
+for each resp in audit_resp.responses:
+cp = resp.checkpoint
+assert cp.step == resp.i * epoch.verification.checkpoint_spacing
+assert verify_merkle_leaf(cp, resp.merkle_proof, submission.trace_commitment.root)
+assert cp.spectral_summary.residual <= epoch.verification.residual_threshold
+assert sanity_check_spectral_summary(cp.spectral_summary)
+
+mark_submission_valid(submission_id(submission))
+return Receipt{status: "VALID"}
+
+A.1.7 A.7 Participant (Miner) Skeleton (High-Level Pseudocode)
+
+function run_probe_and_submit(epoch):
+params = choose_probe_params(epoch) // must satisfy epoch bounds
+
+508
+
+
+
+trace = MerkleTrace(spacing=epoch.verification.checkpoint_spacing)
+
+state = init_smrk_probe_state(params, epoch.challenge)
+for step in 0..params.steps-1:
+state = smrk_probe_step(state, params)
+
+if step % trace.spacing == 0:
+cp = make_checkpoint(step, state, params) // includes digests + spectral summary
+trace.add(cp)
+
+event = extract_event_if_any(state, epoch.challenge)
+if event != None and satisfies_challenge(event, epoch.challenge):
+break
+
+submission = build_submission(epoch, params, event, trace.root())
+send_submission(submission)
+
+audit_req = wait_for_audit_request(epoch.epoch_id, my_id())
+audit_resp = build_audit_response(trace, audit_req.audit_indices)
+send_audit_response(audit_resp)
+
+A.2 Appendix B: ICP Canister API (Candid-Like Pseudotypes)
+
+A.2.1 B.1 Types
+
+type EpochId = nat64;
+type Timestamp = nat64;
+type Hash = vec nat8; // e.g. 32 bytes
+type Sig = vec nat8;
+type BigIntText = text;
+
+type ChallengeType = variant {
+EVENT_IN_WINDOW;
+FIRST_EVENT_ABOVE;
+CONSTRAINT_EVENT;
+
+};
+
+type Challenge = record {
+ctype: ChallengeType;
+N: BigIntText;
+window_bits: nat32;
+mod: nat64;
+allowed_residues: vec nat64;
+
+};
+
+type VerificationParams = record {
+checkpoint_spacing: nat32;
+audit_samples: nat32;
+residual_threshold: float64;
+
+};
+
+509
+
+
+
+type EpochTiming = record {
+start_time: Timestamp;
+submit_deadline: Timestamp;
+audit_deadline: Timestamp;
+finalize_time: Timestamp;
+
+};
+
+type EpochDescriptor = record {
+epoch_id: EpochId;
+seed: Hash;
+challenge: Challenge;
+verification: VerificationParams;
+timing: EpochTiming;
+
+};
+
+type ProbeParams = record {
+probe_version: text; // "smrk-probe/1.0"
+N0: BigIntText;
+steps: nat64;
+prime_cutoff: nat32;
+truncation_N: nat32;
+
+};
+
+type TraceCommitment = record {
+root: Hash;
+hash_alg: text;
+checkpoint_spacing: nat32;
+
+};
+
+type SpectralSummary = record {
+trace_re: float64;
+trace_im: float64;
+energy: float64;
+residual: float64;
+
+};
+
+type Checkpoint = record {
+step: nat64;
+state_digest: Hash;
+spectral_summary: SpectralSummary;
+event_digest: Hash;
+
+};
+
+type CheckpointResponse = record {
+i: nat32;
+checkpoint: Checkpoint;
+merkle_proof: vec Hash;
+
+};
+
+type Submission = record {
+
+510
+
+
+
+epoch_id: EpochId;
+submitter: principal;
+event_payload: BigIntText; // bounded; can be structured in v1.x
+probe_params: ProbeParams;
+trace_commitment: TraceCommitment;
+submitted_at: Timestamp;
+signature: Sig;
+
+};
+
+type AuditRequest = record {
+epoch_id: EpochId;
+submitter: principal;
+audit_indices: vec nat32;
+issued_at: Timestamp;
+signature: Sig;
+
+};
+
+type AuditResponse = record {
+epoch_id: EpochId;
+submitter: principal;
+responses: vec CheckpointResponse;
+submitted_at: Timestamp;
+signature: Sig;
+
+};
+
+type SubmissionStatus = variant {
+RECEIVED;
+PENDING_AUDIT;
+VALID;
+INVALID;
+EXPIRED;
+
+};
+
+type Receipt = record {
+submission_id: Hash;
+status: SubmissionStatus;
+
+};
+
+A.2.2 B.2 Methods
+
+publish_epoch: (EpochDescriptor) -> (bool);
+get_current_epoch: () -> (EpochDescriptor);
+get_epoch: (EpochId) -> (opt EpochDescriptor);
+
+submit_work: (Submission) -> (Receipt);
+get_submission_status: (Hash) -> (opt Receipt);
+request_audit: (EpochId, Hash) -> (opt AuditRequest);
+submit_audit_response: (Hash, AuditResponse) -> (Receipt);
+
+finalize_epoch: (EpochId) -> (record {
+epoch_id: EpochId;
+
+511
+
+
+
+valid_submissions: nat32;
+invalid_submissions: nat32;
+block_root: Hash;
+
+});
+
+get_epoch_block_root: (EpochId) -> (opt Hash);
+
+A.3 Appendix C: Deterministic Ordering and Block Root Con-
+struction (Optional)
+
+A.3.1 C.1 Deterministic Ordering
+
+function order_records(records):
+// primary: challenge-defined score (descending)
+// secondary: residual (ascending)
+// tie-break: H(submission_id) lex order
+sort(records, key=( -score(record), residual(record), H(record.submission_id) ))
+return records
+
+A.3.2 C.2 Block Root
+
+function compute_block_root(ordered_records):
+// Merkle root of record digests
+leaves = [ H(serialize(record_header)) for record_header in ordered_records ]
+return merkle_root(leaves)
+
+512
